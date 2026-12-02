@@ -121,7 +121,7 @@ function renderList() {
   for (const it of items) {
     const b = el('button', 'item' + (it.blindN === selectedN ? ' sel' : ''));
     b.appendChild(el('div', 't', (it.board && it.board.t) || '(제목 없음)'));
-    b.appendChild(el('div', 'm', `#${it.blindN} · ${(it.board && it.board.d) || ''}`));
+    b.appendChild(el('div', 'm', `#${it.blindN} · ${(it.board && it.board.d) || ''}${it.board && it.board.multiImage ? ' · 멀티이미지' : ''}`));
     b.onclick = () => select(it.blindN);
     $list.appendChild(b);
   }
@@ -159,7 +159,7 @@ function renderDetail() {
 
   $detail.appendChild(el('h2', null, bd.t || '(제목 없음)'));
   const meta = el('div', 'meta');
-  for (const [k, v] of [['작성자', bd.nn], ['날짜', bd.d], ['카테고리', bd.cn], ['회원 등급', bd.cp], ['blindN', it.blindN]]) {
+  for (const [k, v] of [['작성자', bd.nn], ['날짜', bd.d], ['카테고리', bd.cn], ['회원 등급', bd.cp], ['멀티 이미지', bd.multiImage == null ? null : (bd.multiImage ? '예' : '아니오')], ['blindN', it.blindN]]) {
     const s = el('span');
     s.append(k + ' ');
     s.appendChild(el('b', null, v == null || v === '' ? '-' : String(v)));
