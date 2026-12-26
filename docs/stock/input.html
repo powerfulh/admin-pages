@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정보 입력</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<main>
+<h1>정보 입력</h1>
+<div class="tabs"><a href="#stock">종목 등록</a><a href="#game">게임 등록</a></div>
+
+<section id="stock">
+  <ul id="stocks" class="list"></ul>
+  <form id="stockForm" class="row">
+    <input id="name" placeholder="종목명" required autocomplete="off">
+    <label><input id="kospi" type="checkbox" checked> 코스피</label>
+    <button>종목 등록</button>
+  </form>
+</section>
+
+<section id="game">
+  <div class="row">
+    <select id="select" aria-label="종목"></select>
+    <input id="memo" placeholder="메모">
+  </div>
+  <p class="muted">Enter: 다음 행 (마지막 행에서는 추가) / Shift+Enter: 삭제 / 삭제 행에서 Enter: 복원</p>
+  <div id="rows"></div>
+  <button id="save">게임 등록</button>
+</section>
+</main>
+<script src="common.js"></script>
+<script>
+function showTab() {
+  const tab = location.hash === '#game' ? 'game' : 'stock';
+  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== tab);
+  document.querySelectorAll('.tabs a').forEach(a => a.ariaCurrent = a.hash === '#' + tab ? 'true' : null);
+}
+addEventListener('hashchange', showTab);
+showTab();
+
+async function loadStocks() {
+  const stocks = await api('/api/stock');
+  $('#stocks').replaceChildren(...stocks.map(s => el('li', {},
+    el('span', { textContent: `${s.name} (${s.kospi ? '코스피' : '코스닥'})` }))));
+  const selected = $('#select').value;
+  $('#select').replaceChildren(...stocks.map(s => new Option(s.name, s.n)));
+  if (selected) $('#select').value = selected;
+}
+loadStocks().catch(fail);
+
+// 중복 전송 방지
+let busy = false;
+async function once(task) {
+  if (busy) return;
+  busy = true;
+  try { await task(); } catch (e) { fail(e); }
+  busy = false;
+}
+
+$('#stockForm').onsubmit = e => {
+  e.preventDefault();
+  once(async () => {
+    const name = $('#name').value.trim();
+    if (!name) return;
+    await api('/api/stock', { name, kospi: $('#kospi').checked });
+    $('#name').value = '';
+    toast(`${name} 종목을 등록했습니다`);
+    await loadStocks();
+  });
+};
+
+function addRow() {
+  const volume = el('input', { type: 'number', step: 1, placeholder: '거래량', ariaLabel: '거래량' });
+  const fire = el('input', { type: 'checkbox', checked: true });
+  const row = el('div', { className: 'row' }, volume, el('label', {}, fire, ' 매수세 (해제 시 매도세)'));
+  fire.onclick = e => { if (row.classList.contains('deleted')) e.preventDefault(); };
+  row.onkeydown = e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    const deleted = row.classList.contains('deleted');
+    if (e.shiftKey || deleted) {
+      row.classList.toggle('deleted', e.shiftKey);
+      volume.readOnly = e.shiftKey;
+    } else {
+      (row.nextElementSibling ?? addRow()).querySelector('input').focus();
+    }
+  };
+  $('#rows').append(row);
+  return row;
+}
+addRow();
+
+$('#save').onclick = () => once(async () => {
+  const rows = [...document.querySelectorAll('#rows .row:not(.deleted)')];
+  const inputs = rows.map(r => r.querySelectorAll('input'));
+  if (!$('#select').value) return toast('종목을 선택하세요');
+  const empty = inputs.find(([v]) => v.value === '' || !Number.isInteger(Number(v.value)));
+  if (empty) { empty[0].focus(); return toast('거래량을 정수로 입력하세요'); }
+  if (!inputs.length) return toast('행을 하나 이상 남겨주세요');
+  const n = await api('/api/stock/game', {
+    stock: Number($('#select').value),
+    memo: $('#memo').value,
+    barList: inputs.map(([v, f]) => ({ volume: Number(v.value), fire: f.checked }))
+  });
+  toast('게임을 등록했습니다');
+  $('#save').disabled = true;
+  setTimeout(() => location.href = `game.html?n=${n}`, 900);
+});
+</script>
+</body>
+</html>

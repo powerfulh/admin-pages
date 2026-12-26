@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게임 목록</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<main>
+<h1>게임 목록</h1>
+<p id="status" class="muted">불러오는 중</p>
+<ul id="games" class="list" hidden></ul>
+</main>
+<script src="common.js"></script>
+<script>
+Promise.all([api('/api/stock/game'), api('/api/stock')]).then(([games, stocks]) => {
+  const names = new Map(stocks.map(s => [s.n, s.name]));
+  $('#status').textContent = games.length ? '' : '등록된 게임이 없습니다. 정보 입력에서 등록하세요.';
+  $('#games').hidden = !games.length;
+  $('#games').append(...games.map(g => el('li', {},
+    el('a', { href: `game.html?n=${g.n}` },
+      el('strong', { textContent: names.get(g.stock) ?? `종목 ${g.stock}` }),
+      ` #${g.n} `,
+      el('span', { className: 'muted', textContent: g.memo ?? '' })))));
+}).catch(e => { $('#status').textContent = e.message; });
+</script>
+</body>
+</html>

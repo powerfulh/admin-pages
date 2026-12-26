@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게임 상세</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<main>
+<h1 id="title">게임 상세</h1>
+<p id="memo" class="muted">불러오는 중</p>
+<div class="scroll"><div id="chart" class="chart"></div></div>
+<p>주봉 수: <strong id="count"></strong></p>
+<p>예상 결과: <strong id="result"></strong></p>
+</main>
+<script src="common.js"></script>
+<script>
+const n = Number(new URLSearchParams(location.search).get('n'));
+Promise.all([api(`/api/stock/game/${n}`), api('/api/stock')]).then(([game, stocks]) => {
+  const stock = stocks.find(s => s.n === game.stock);
+  $('#title').textContent = `${stock?.name ?? '게임'} #${game.n}`;
+  $('#memo').textContent = game.memo ?? '';
+  $('#count').textContent = game.barCount ?? '-';
+  $('#result').textContent = game.result ?? '-';
+  const bars = game.barList ?? [];
+  const values = bars.map(b => b.currentVolume ?? 0);
+  const max = Math.max(0, ...values);
+  const range = max - Math.min(0, ...values) || 1;
+  $('#chart').append(...bars.map((bar, i) => {
+    const v = values[i];
+    const col = el('div', {
+      className: `col zero${bar.fire ? ' fire' : ''}`,
+      title: `${i + 1}주: ${v} (${bar.fire ? '매수' : '매도'} ${bar.volume})`
+    }, el('i', { style: `top:${(max - Math.max(v, 0)) / range * 100}%;height:${Math.abs(v) / range * 100}%` }));
+    col.style.setProperty('--zero', `${max / range * 100}%`);
+    return col;
+  }));
+}).catch(e => { $('#memo').textContent = e.message; });
+</script>
+</body>
+</html>
