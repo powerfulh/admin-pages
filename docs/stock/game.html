@@ -10,10 +10,11 @@
 <main>
 <h1 id="title">게임 상세</h1>
 <p id="memo" class="muted">불러오는 중</p>
-<div class="scroll"><div id="chart" class="chart"></div></div>
-<p>주봉 수: <strong id="count"></strong></p>
-<p>총 거래량: <strong id="sum"></strong></p>
-<p>예상 결과: <strong id="result"></strong></p>
+<div class="plot"><div id="axis" class="axis"></div><div class="scroll"><div id="chart" class="chart"></div></div></div>
+<table class="info">
+  <tr><td>주봉 수: <strong id="count"></strong></td><td>총 거래량: <strong id="sum"></strong></td></tr>
+  <tr><td>예상 결과: <strong id="result"></strong></td><td></td></tr>
+</table>
 </main>
 <script src="common.js"></script>
 <script>
@@ -27,16 +28,26 @@ Promise.all([api(`/api/stock/game/${n}`), api('/api/stock')]).then(([game, stock
   $('#result').textContent = game.result ?? '-';
   const bars = game.barList ?? [];
   const values = bars.map(b => b.currentVolume ?? 0);
-  const max = Math.max(0, ...values);
-  const range = max - Math.min(0, ...values) || 1;
+  // 눈금 간격을 1, 2, 5 단위로 맞춤
+  let max = Math.max(0, ...values);
+  let min = Math.min(0, ...values);
+  const raw = (max - min || 1) / 5;
+  const unit = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, unit * [1, 2, 5, 10].find(m => m * unit >= raw));
+  max = Math.ceil(max / step) * step || (min ? 0 : step);
+  min = Math.floor(min / step) * step;
+  const range = max - min;
+  const y = v => `${(max - v) / range * 100}%`;
+  for (let v = min; v <= max; v += step) {
+    $('#axis').append(el('span', { textContent: v.toLocaleString('ko-KR'), style: `top:${y(v)}` }));
+    $('#chart').append(el('div', { className: v ? 'grid' : 'grid base', style: `top:${y(v)}` }));
+  }
   $('#chart').append(...bars.map((bar, i) => {
     const v = values[i];
-    const col = el('div', {
-      className: `col zero${bar.fire ? ' fire' : ''}`,
+    return el('div', {
+      className: `col${bar.fire ? ' fire' : ''}`,
       title: `${i + 1}주: ${v} (${bar.fire ? '매수' : '매도'} ${bar.volume})`
-    }, el('i', { style: `top:${(max - Math.max(v, 0)) / range * 100}%;height:${Math.abs(v) / range * 100}%` }));
-    col.style.setProperty('--zero', `${max / range * 100}%`);
-    return col;
+    }, el('i', { style: `top:${y(Math.max(v, 0))};height:${Math.abs(v) / range * 100}%` }));
   }));
 }).catch(e => { $('#memo').textContent = e.message; });
 </script>
