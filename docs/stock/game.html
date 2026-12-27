@@ -12,6 +12,7 @@
 <p id="memo" class="muted">불러오는 중</p>
 <div class="scroll"><div id="chart" class="chart"></div></div>
 <p>주봉 수: <strong id="count"></strong></p>
+<p>총 거래량: <strong id="sum"></strong></p>
 <p>예상 결과: <strong id="result"></strong></p>
 </main>
 <script src="common.js"></script>
@@ -22,6 +23,7 @@ Promise.all([api(`/api/stock/game/${n}`), api('/api/stock')]).then(([game, stock
   $('#title').textContent = `${stock?.name ?? '게임'} #${game.n}`;
   $('#memo').textContent = game.memo ?? '';
   $('#count').textContent = game.barCount ?? '-';
+  $('#sum').textContent = game.volumeSum == null ? '-' : `${(game.volumeSum / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}k`;
   $('#result').textContent = game.result ?? '-';
   const bars = game.barList ?? [];
   const values = bars.map(b => b.currentVolume ?? 0);

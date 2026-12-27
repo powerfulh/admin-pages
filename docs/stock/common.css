@@ -17,7 +17,8 @@ input,select,button{font:inherit;color:inherit;background:var(--panel);border:1p
 input[type=checkbox]{accent-color:var(--up)}
 button{cursor:pointer;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
-.row.deleted{opacity:.45}
+.row.deleted>:not(.total){opacity:.45}
+.total{font-weight:700}
 .row.deleted input{text-decoration:line-through}
 .scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px 12px}
 .chart{display:flex;gap:4px;height:320px}

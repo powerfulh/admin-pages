@@ -71,6 +71,17 @@ $('#stockForm').onsubmit = e => {
   });
 };
 
+const total = el('output', { className: 'total' });
+function updateTotal() {
+  let sum = 0;
+  document.querySelectorAll('#rows .row:not(.deleted)').forEach(row => {
+    sum += Math.abs(Number(row.querySelector('input').value));
+  });
+  total.textContent = `누적 ${sum.toLocaleString('ko-KR')}`;
+  $('#rows').lastElementChild.append(total);
+}
+$('#rows').oninput = updateTotal;
+
 function addRow() {
   const volume = el('input', { type: 'number', step: 1, placeholder: '거래량', ariaLabel: '거래량' });
   const fire = el('input', { type: 'checkbox', checked: true });
@@ -84,11 +95,13 @@ function addRow() {
     if (e.shiftKey || deleted) {
       row.classList.toggle('deleted', e.shiftKey);
       volume.readOnly = e.shiftKey;
+      updateTotal();
     } else {
       (row.nextElementSibling ?? addRow()).querySelector('input').focus();
     }
   };
   $('#rows').append(row);
+  updateTotal();
   return row;
 }
 addRow();
