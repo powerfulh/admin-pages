@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>게임 상세</title>
+<link rel="icon" href="../favicon.ico">
 <link rel="stylesheet" href="common.css">
 </head>
 <body>
@@ -15,6 +16,7 @@
   <tr><td>주봉 수: <strong id="count"></strong></td><td>총 거래량: <strong id="sum"></strong></td></tr>
   <tr><td>예상 결과: <strong id="result"></strong></td><td></td></tr>
 </table>
+<p><button id="delete" class="danger" hidden>게임 삭제</button></p>
 </main>
 <script src="common.js"></script>
 <script>
@@ -49,7 +51,21 @@ Promise.all([api(`/api/stock/game/${n}`), api('/api/stock')]).then(([game, stock
       title: `${i + 1}주: ${v} (${bar.fire ? '매수' : '매도'} ${bar.volume})`
     }, el('i', { style: `top:${y(Math.max(v, 0))};height:${Math.abs(v) / range * 100}%` }));
   }));
+  $('#delete').hidden = false;
 }).catch(e => { $('#memo').textContent = e.message; });
+
+$('#delete').onclick = async () => {
+  if (!confirm(`게임 #${n}을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+  $('#delete').disabled = true;
+  try {
+    await api(`/api/stock/game/${n}`, null, 'DELETE');
+    toast('게임을 삭제했습니다');
+    setTimeout(() => location.replace('index.html'), 900);
+  } catch (e) {
+    $('#delete').disabled = false;
+    fail(e);
+  }
+};
 </script>
 </body>
 </html>

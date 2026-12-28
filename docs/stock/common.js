@@ -9,13 +9,12 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-async function api(path, body) {
+async function api(path, body, method) {
   const base = useLocal() ? 'http://localhost:8000' : REMOTE;
-  const res = await fetch(base + path, body && {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
+  const options = body
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { method: method ?? 'GET' };
+  const res = await fetch(base + path, options);
   if (!res.ok) throw new Error(`요청 실패 (${res.status})`);
   const text = await res.text();
   return text ? JSON.parse(text) : null;

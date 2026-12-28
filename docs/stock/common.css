@@ -16,6 +16,7 @@ main{max-width:760px;margin:auto;padding:20px}
 input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
 input[type=checkbox]{accent-color:var(--up)}
 button{cursor:pointer;font-weight:600}
+button.danger{color:var(--up);border-color:var(--up)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
 .row.deleted>:not(.total){opacity:.45}
 .total{font-weight:700}
