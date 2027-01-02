@@ -28,7 +28,19 @@
   </div>
   <p class="muted">Enter: 다음 행 (마지막 행에서는 추가) / Shift+Enter: 삭제 / 삭제 행에서 Enter: 복원</p>
   <div id="rows"></div>
-  <button id="save">게임 등록</button>
+  <div class="row">
+    <button id="save">게임 등록</button>
+    <button id="openJson" type="button">JSON 입력</button>
+  </div>
+  <dialog id="jsonDialog" aria-label="JSON 입력">
+    <p class="muted">Enter: 적용 / Shift+Enter: 줄바꿈 / Esc: 닫기<br>기존 행은 모두 덮어씁니다.</p>
+    <textarea id="json" rows="10" spellcheck="false" placeholder='[{"fire": true, "volume": 100}, {"fire": false, "volume": 50}]'></textarea>
+    <p id="jsonError" class="error" role="alert"></p>
+    <div class="row">
+      <button id="apply" type="button">적용</button>
+      <button id="closeJson" type="button">닫기</button>
+    </div>
+  </dialog>
 </section>
 </main>
 <script src="common.js"></script>
@@ -86,7 +98,8 @@ $('#rows').oninput = updateTotal;
 function addRow() {
   const volume = el('input', { type: 'number', step: 1, placeholder: '거래량', ariaLabel: '거래량' });
   const fire = el('input', { type: 'checkbox', checked: true });
-  const row = el('div', { className: 'row' }, volume, el('label', {}, fire, ' 매수세 (해제 시 매도세)'));
+  const row = el('div', { className: 'row' },
+    el('span', { className: 'num', textContent: $('#rows').children.length + 1 }), volume, el('label', {}, fire, ' 매수세 (해제 시 매도세)'));
   fire.onclick = e => { if (row.classList.contains('deleted')) e.preventDefault(); };
   row.onkeydown = e => {
     if (e.key !== 'Enter' || e.isComposing) return;
@@ -106,6 +119,43 @@ function addRow() {
   return row;
 }
 addRow();
+
+function applyJson() {
+  let list;
+  try {
+    list = JSON.parse($('#json').value);
+  } catch {
+    $('#jsonError').textContent = '올바른 JSON이 아닙니다';
+    return;
+  }
+  const valid = Array.isArray(list) && list.length > 0 &&
+    list.every(b => typeof b?.fire === 'boolean' && Number.isInteger(b.volume));
+  if (!valid) {
+    $('#jsonError').textContent = 'fire(boolean)와 volume(정수)을 가진 항목의 배열을 입력하세요';
+    return;
+  }
+  $('#rows').replaceChildren();
+  list.forEach(bar => {
+    const [volume, fire] = addRow().querySelectorAll('input');
+    volume.value = bar.volume;
+    fire.checked = bar.fire;
+  });
+  updateTotal();
+  $('#jsonDialog').close();
+  toast(`${list.length}개 행을 채웠습니다`);
+}
+$('#openJson').onclick = () => {
+  $('#json').value = '';
+  $('#jsonError').textContent = '';
+  $('#jsonDialog').showModal();
+};
+$('#closeJson').onclick = () => $('#jsonDialog').close();
+$('#apply').onclick = applyJson;
+$('#json').onkeydown = e => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  e.preventDefault();
+  applyJson();
+};
 
 $('#save').onclick = () => once(async () => {
   const rows = [...document.querySelectorAll('#rows .row:not(.deleted)')];

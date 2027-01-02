@@ -13,7 +13,12 @@ main{max-width:760px;margin:auto;padding:20px}
 .list li>*{display:block;padding:10px 14px}
 .list a:hover{background:var(--bg)}
 .muted{color:var(--muted)}
-input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+.num{min-width:2em;text-align:right;color:var(--muted)}
+dialog{width:min(480px,92vw);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
+dialog::backdrop{background:#0008}
+textarea{width:100%;font-family:monospace}
+.error{color:var(--up)}
+input,select,button,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
 input[type=checkbox]{accent-color:var(--up)}
 button{cursor:pointer;font-weight:600}
 button.danger{color:var(--up);border-color:var(--up)}
